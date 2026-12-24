@@ -8,3 +8,4 @@
 .env.*.local
 /svn/
 .yarn*
+yarn-error.log

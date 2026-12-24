@@ -8,6 +8,9 @@ export default defineConfig(() => {
         base: "",
         root: __dirname,
         envDir: __dirname,
+        define: {
+            'process.env': {},
+        },
         build: {
             outDir: resolve(__dirname, "../build/"),
             lib: {
