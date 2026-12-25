@@ -19,7 +19,9 @@ limitations under the License.
 // - UpdateService (see checkForUpdate method, and should also emit events rather than showing confirm dialog here)
 // - ConcurrentAccessBlocker (see preventConcurrentSessionAccess method)
 export class ServiceWorkerHandler {
-    constructor() {
+    constructor(sessionInfoStorage) {
+        this._sessionInfoStorage = sessionInfoStorage;
+        this._authData = {};
         this._waitingForReply = new Map();
         this._messageIdCounter = 0;
         this._navigation = null;
@@ -41,6 +43,19 @@ export class ServiceWorkerHandler {
         this._navigation = navigation;
     }
 
+    /**
+     * Set the access-token and homeserver to be used within the service worker.
+     * @param auth An object with accessToken and homeserver
+     */
+    updateAuthData(auth) {
+        if (!auth.accessToken && !auth.homeserver) {
+            throw new Error(
+                "updateAuthData argument must contain accessToken, homeserver or both!"
+            );
+        }
+        this._authData = { ...this._authData, ...auth };
+    }
+
     registerAndStart(path) {
         this._registrationPromise = (async () => {
             navigator.serviceWorker.addEventListener("message", this);
@@ -56,6 +71,23 @@ export class ServiceWorkerHandler {
             }
             console.log("Service Worker registered");
         })();
+    }
+
+    async _getAuthDataFromStorage() {
+        if (this._authData?.accessToken && this._authData?.homeserver) {
+            return this._authData;
+        }
+        if (this._sessionInfoStorage) {
+            const sessions = await this._sessionInfoStorage.getAll();
+            if (sessions && sessions.length > 0) {
+                const session = sessions[0];
+                this._authData = {
+                    accessToken: session.accessToken,
+                    homeserver: session.homeserver,
+                };
+            }
+        }
+        return this._authData;
     }
 
     _onMessage(event) {
@@ -86,6 +118,10 @@ export class ServiceWorkerHandler {
             event.source.postMessage({replyTo: data.id});
         } else if (data.type === "openRoom") {
             this._navigation.push("room", data.payload.roomId);
+        } else if (data.type === "getAuthData") {
+            this._getAuthDataFromStorage().then(authData => {
+                event.source.postMessage({replyTo: data.id, payload: authData});
+            });
         }
     }
 

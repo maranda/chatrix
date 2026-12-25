@@ -15,17 +15,23 @@ export class Platform extends BasePlatform {
         delete options.assetPaths?.serviceWorker;
         super(options);
 
+        const sessionInfoStorage = new SessionInfoStorage("chatrix_sessions_v1");
+
         // Register our own service worker handler.
         let serviceWorkerHandler;
         if (options.config.enableServiceWorker && assetPaths.serviceWorker && "serviceWorker" in navigator) {
-            serviceWorkerHandler = new ServiceWorkerHandler();
+            serviceWorkerHandler = new ServiceWorkerHandler(sessionInfoStorage);
             serviceWorkerHandler.registerAndStart(assetPaths.serviceWorker);
         }
 
         super._serviceWorkerHandler = serviceWorkerHandler;
         super.settingsStorage = new SettingsStorage("chatrix_setting_v1_");
-        super.sessionInfoStorage = new SessionInfoStorage("chatrix_sessions_v1");
+        super.sessionInfoStorage = sessionInfoStorage;
         super.history = new History(this.config.instanceId);
+    }
+
+    get updateService() {
+        return super._serviceWorkerHandler ?? { updateAuthData: () => {} };
     }
 
     public get history(): History {
