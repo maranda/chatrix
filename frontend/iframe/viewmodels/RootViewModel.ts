@@ -29,6 +29,12 @@ export class RootViewModel extends ViewModel<SegmentType, Options> {
     private _resolvedSingleRoomId: string | null | undefined = undefined;
 
     constructor(options: Options) {
+        if (!options.features) {
+            options = {
+                ...options,
+                features: { enableEncryption: true } as any,
+            };
+        }
         super(options);
         this._singleRoomIdOrAlias = this.platform.config.roomId;
     }
